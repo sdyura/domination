@@ -1,6 +1,8 @@
 import os
 import re
 import shutil
+import StringIO
+import tempfile
 from django.test import TestCase
 from django.conf import settings
 from django.db import connection
@@ -148,35 +150,45 @@ class MapListTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue('No maps are available.' in response.content)
 
-class MapImageTest(TestCase):
-
+class TemporaryStorageTestCase(TestCase):
+    """
+    Keeps the test images and their thumbnails out of the real storage folder
+    """
     def setUp(self):
-        import StringIO, tempfile
-        from PIL import Image
-        from django.core.files.base import ContentFile
         from django.core.files.storage import default_storage
         from easy_thumbnails.files import DEFAULT_THUMBNAIL_STORAGE
-        # keep the test images and their thumbnails out of the real storage folder
         self.storages = [default_storage, DEFAULT_THUMBNAIL_STORAGE]
         self.locations = [storage.location for storage in self.storages]
         self.dir = tempfile.mkdtemp()
         for storage in self.storages:
             storage.location = self.dir
-        image = StringIO.StringIO()
-        Image.new('RGB', (677, 425), (10, 120, 200)).save(image, 'JPEG')
-        self.image_name = default_storage.save('2012-01-01-00-00-00/risk.jpg', ContentFile(image.getvalue()))
-        self.image_path = default_storage.path(self.image_name)
-        GameMap.objects.create(name='risk', description='a map', author=User.objects.create(username='author'),
-            mapFile='2012-01-01-00-00-00/risk.map', imageFile=self.image_name, visible=True)
 
     def tearDown(self):
-        import shutil
         for storage, location in zip(self.storages, self.locations):
             storage.location = location
         shutil.rmtree(self.dir)
 
+    def save_image(self, name, format):
+        """ save a 677x425 image to the storage, and return its name in the storage """
+        from PIL import Image
+        from django.core.files.base import ContentFile
+        from django.core.files.storage import default_storage
+        image = StringIO.StringIO()
+        Image.new('RGB', (677, 425), (10, 120, 200)).save(image, format)
+        return default_storage.save(name, ContentFile(image.getvalue()))
+
+
+class MapImageTest(TemporaryStorageTestCase):
+
+    def setUp(self):
+        from django.core.files.storage import default_storage
+        super(MapImageTest, self).setUp()
+        self.image_name = self.save_image('2012-01-01-00-00-00/risk.jpg', 'JPEG')
+        self.image_path = default_storage.path(self.image_name)
+        GameMap.objects.create(name='risk', description='a map', author=User.objects.create(username='author'),
+            mapFile='2012-01-01-00-00-00/risk.map', imageFile=self.image_name, visible=True)
+
     def get_size(self):
-        import re
         response = self.client.get('/maps?format=xml&sort=TOP_NEW')
         self.assertEqual(response.status_code, 200)
         return re.findall(r'mapWidth="([^"]*)"\s+mapHeight="([^"]*)"', response.content)[0]
@@ -287,20 +299,10 @@ class AddMissingColumnsTest(TestCase):
         self.assertTrue('mapHeight' in columns)
         database.close()
 
-class MapListXmlTest(TestCase):
+class MapListXmlTest(TemporaryStorageTestCase):
     """
     The game client parses this xml, so check the whole response against a saved copy
     """
-    image_dir = 'test-map-list'
-
-    def setUp(self):
-        self.image_path = os.path.join(settings.MEDIA_ROOT, self.image_dir)
-        os.makedirs(self.image_path)
-        from PIL import Image
-        Image.new('RGB', (677, 425), (10, 120, 200)).save(os.path.join(self.image_path, 'solar_pic.png'))
-
-    def tearDown(self):
-        shutil.rmtree(self.image_path)
 
     def add_map(self, **kwargs):
         date_added = kwargs.pop('dateAdded')
@@ -312,7 +314,7 @@ class MapListXmlTest(TestCase):
         no_name_author = User.objects.create(id=8, username='noname')
         self.add_map(id=101, name="Solar's \"Map\" & <more>", description='line one\nline "two" & <three>',
                      author=author, version=3, numberOfDownloads=1234567, visible=True,
-                     mapFile='2011-11-13-12-07-50/solar.map', imageFile=self.image_dir + '/solar_pic.png',
+                     mapFile='2011-11-13-12-07-50/solar.map', imageFile=self.save_image('test-map-list/solar_pic.png', 'PNG'),
                      dateAdded='2011-11-13 12:07:50')
         self.add_map(id=102, name='No Image', description='', author=no_name_author, visible=True,
                      mapFile='2012-01-01-00-00-00/noimage.map', dateAdded='2012-01-01 00:00:00')
