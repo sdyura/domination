@@ -30,18 +30,18 @@ public class GamePreferences implements ActionListener {
     @Override
     public void actionPerformed(String actionCommand) {
         if ("ok".equals(actionCommand)) {
-            Map<String, String> results = loader.getFormData();
+            Map<String, Object> results = loader.getFormData();
 
             // TODO do we want to support ability to put the game into fullscreen mode?
 
-            Risk.setShowDice(Boolean.parseBoolean(results.get(RiskSettings.SHOW_DICE_KEY)));
-            AIManager.setWait(Integer.parseInt(results.get(RiskSettings.AI_WAIT_KEY)));
+            Risk.setShowDice((Boolean) results.get(RiskSettings.SHOW_DICE_KEY));
+            AIManager.setWait(Integer.parseInt(String.valueOf(results.get(RiskSettings.AI_WAIT_KEY))));
 
-            DominationMain.appPreferences.putBoolean(RiskSettings.SHOW_TOASTS_KEY, Boolean.parseBoolean(results.get(RiskSettings.SHOW_TOASTS_KEY)));
-            DominationMain.appPreferences.putBoolean(RiskSettings.COLOR_BLIND_KEY, Boolean.parseBoolean(results.get(RiskSettings.COLOR_BLIND_KEY)));
+            DominationMain.appPreferences.putBoolean(RiskSettings.SHOW_TOASTS_KEY, (Boolean) results.get(RiskSettings.SHOW_TOASTS_KEY));
+            DominationMain.appPreferences.putBoolean(RiskSettings.COLOR_BLIND_KEY, (Boolean) results.get(RiskSettings.COLOR_BLIND_KEY));
 
-            GameSound.INSTANCE.setSoundEnabled(Boolean.parseBoolean(results.get(RiskSettings.SOUND_KEY)));
-            GameSound.INSTANCE.setMusicEnabled(Boolean.parseBoolean(results.get(RiskSettings.MUSIC_KEY)));
+            GameSound.INSTANCE.setSoundEnabled((Boolean) results.get(RiskSettings.SOUND_KEY));
+            GameSound.INSTANCE.setMusicEnabled((Boolean) results.get(RiskSettings.MUSIC_KEY));
 
             DominationMain.appPreferences.putBoolean(RiskSettings.SOUND_KEY, GameSound.INSTANCE.isSoundEnabled());
             DominationMain.appPreferences.putBoolean(RiskSettings.MUSIC_KEY, GameSound.INSTANCE.isMusicEnabled());
