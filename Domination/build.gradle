@@ -34,9 +34,17 @@ sourceSets {
             srcDirs = ['test']
         }
         resources {
-            srcDirs = ['sharedUI/res_mini_game_ui']
-            include 'net/yura/domination/engine/settings.ini'
+            srcDirs = []
         }
+    }
+}
+
+// the tests need settings.ini on the classpath, but we can not add 'sharedUI/res_mini_game_ui' as a
+// resource root here, as it is already a resource root of the sharedUI module, and the IDE complains
+// about 2 modules sharing the same content root, so we just copy the 1 file we need into the test resources
+processTestResources {
+    from('sharedUI/res_mini_game_ui') {
+        include 'net/yura/domination/engine/settings.ini'
     }
 }
 
