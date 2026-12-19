@@ -51,6 +51,7 @@ processTestResources {
 test {
     // for now we hard code it to run in the same location as when ant runs the same tests
     workingDir = file('swingUI')
+    afterSuite { desc, result -> if (!desc.parent) println "Ran ${result.testCount} tests, ${result.failedTestCount} failed, ${result.skippedTestCount} skipped" }
 }
 
 dependencies {
